@@ -1,5 +1,6 @@
 # Pakistan Student AI Toolkit
 
+[![tests](https://github.com/alimuhammadhere/pakistan-student-ai-toolkit/actions/workflows/tests.yml/badge.svg)](https://github.com/alimuhammadhere/pakistan-student-ai-toolkit/actions/workflows/tests.yml)
 ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 ![Zero dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen)
