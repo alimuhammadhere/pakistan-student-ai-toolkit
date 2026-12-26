@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this toolkit, please cite it as below."
+title: "Pakistan Student AI Toolkit"
+authors:
+  - family-names: "Muhammad"
+    given-names: "Ali"
+version: "0.2.0"
+date-released: "2026-12-26"
+license: MIT
+repository-code: "https://github.com/alimuhammadhere/pakistan-student-ai-toolkit"

@@ -1,5 +1,9 @@
 # Pakistan Student AI Toolkit
 
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
+![Zero dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen)
+
 Offline, zero-dependency AI tools for students who have a basic laptop, low
 bandwidth, and no money for paid AI subscriptions. Built by Ali Muhammad, a
 BSc Computer Science student at SZABIST University, Islamabad.
