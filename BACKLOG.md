@@ -17,7 +17,7 @@ and no users, downloads or accuracy are claimed without measurement.
 
 ---
 
-## Day 1: Deadline Risk Predictor
+## Day 1: Deadline Risk Predictor — SHIPPED 2026-12-26 (v0.2.0)
 - **Region:** Pakistan + global students
 - **Real problem:** Students miss assignments because they start too late, and
   a simple to-do list does not warn them which deadline is actually at risk.

@@ -23,7 +23,7 @@ themselves.
 - Students who write notes in English, Roman Urdu, or a mix of both
 - Anyone learning how AI methods like TF-IDF actually work, from readable code
 
-## First tool: study-notes summarizer (v0.1)
+## Tool 1: study-notes summarizer (v0.1)
 
 An extractive summarizer: it picks the most informative sentences from your
 own notes and returns them in their original order, with keywords and a
@@ -83,6 +83,66 @@ pakistan-student-ai my-notes.md --sentences 5
 
 Requires Python 3.10 or newer. There are no third-party dependencies.
 
+
+## Tool 2: deadline risk predictor (v0.2)
+
+Students miss assignments because they start too late, and a plain to-do
+list does not warn which deadline is actually at risk. This tool estimates
+the probability that an assignment will be late from four things you enter
+locally: days left, estimated hours, percent done, and past late
+submissions. Nothing leaves your machine.
+
+With at least 8 past assignments covering both late and on-time outcomes,
+it trains a logistic regression (implemented from scratch: standardised
+features, batch gradient descent, L2 regularisation) on your own history.
+With less history it refuses to pretend and uses a transparent rule based
+on hours of work remaining per day, and says so in the output.
+
+Verified output, trained on `examples/deadline-history-example.csv`
+(synthetic example data, labelled as such; replace it with your own log):
+
+```bash
+PYTHONPATH=src python3 -m pakistan_student_ai_toolkit deadline \
+  --days-left 1 --estimated-hours 8 --percent-done 10 --past-late 2 \
+  --history examples/deadline-history-example.csv
+```
+
+```text
+Late risk: 97% (high)
+Model: logistic-regression (16 past assignments)
+Trained on your 16 past assignments. The biggest factor here is days left before the deadline, which pushes the risk up most for this assignment.
+```
+
+Verified output with no history (rule fallback):
+
+```bash
+PYTHONPATH=src python3 -m pakistan_student_ai_toolkit deadline \
+  --days-left 7 --estimated-hours 3 --percent-done 60
+```
+
+```text
+Late risk: 12% (low)
+Model: rule-fallback (0 past assignments)
+Not enough history to train a model yet (0 past assignments, need at least 8 with both late and on-time outcomes), so a transparent rule was used: about 1.2 hours of work remain over 7 days left. The biggest factor is percent already done.
+```
+
+Your own history CSV needs this header:
+`days_left,estimated_hours,percent_done,past_late_submissions,late`
+with `late` as 1/0, true/false or yes/no. `--format json` is supported.
+
+### Deadline predictor limitations
+
+- It learns only from the history you give it. A small or biased log
+  (for example only recording assignments you remember) gives a biased
+  estimate. The 8-row minimum is a floor, not a guarantee of quality.
+- The example history is synthetic and must not be treated as real
+  student data. No accuracy percentage is claimed; the tests check that
+  the model separates clearly-labelled synthetic high-risk and low-risk
+  fixtures, that probabilities stay in [0, 1], and that the fallback and
+  explanation behave as documented.
+- It is a planning aid: a high score means start now or shrink the scope.
+  It does not predict grades and must not be used to judge students.
+
 ## How the AI works
 
 The summarizer is TF-IDF, implemented from scratch in
@@ -119,9 +179,9 @@ The summarizer is TF-IDF, implemented from scratch in
 python3 -m unittest discover -s tests -v
 ```
 
-20 tests cover tokenization, English and Roman Urdu stopwords, TF-IDF
+31 tests cover tokenization, deadline-risk training, rule fallback, explanations,, English and Roman Urdu stopwords, TF-IDF
 ranking, original-order output, empty and short input, Markdown handling and
-the CLI in text and JSON modes.
+both CLIs in text and JSON modes.
 
 ## Roadmap
 

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pakistan-student-ai-toolkit"
-version = "0.1.0"
-description = "Offline, zero-dependency AI tools for students in Pakistan: TF-IDF study-notes summarizer, with more tools planned."
+version = "0.2.0"
+description = "Offline, zero-dependency AI tools for students in Pakistan: TF-IDF study-notes summarizer and deadline-risk predictor."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
