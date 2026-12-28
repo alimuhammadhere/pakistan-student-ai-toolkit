@@ -32,7 +32,7 @@ and no users, downloads or accuracy are claimed without measurement.
   to a stated rule; explanation names the top feature.
 - **Ship as:** Toolkit module + release.
 
-## Day 2: Grade Early-Warning Forecaster
+## Day 2: Grade Early-Warning Forecaster — SHIPPED 2026-12-28 (v0.3.0)
 - **Region:** USA + Pakistan + global
 - **Real problem:** Students find out they are failing a course when it is too
   late to recover, which wastes tuition money and semesters.

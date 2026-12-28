@@ -148,6 +148,69 @@ with `late` as 1/0, true/false or yes/no. `--format json` is supported.
 - It is a planning aid: a high score means start now or shrink the scope.
   It does not predict grades and must not be used to judge students.
 
+## Tool 3: grade early-warning forecaster (v0.3)
+
+Students find out they are failing a course when it is too late to recover,
+which wastes tuition money and whole semesters. This tool takes the scores
+you already have, in the order they happened, and answers two questions
+locally: are my scores rising or falling, and what average do I need on the
+remaining work to reach my target final grade? It works for students in
+Pakistan, the USA and anywhere else a course is graded in percentages.
+
+The trend is ordinary least-squares linear regression implemented from
+scratch, with a rough uncertainty range from the fit residuals. The
+recovery number is exact arithmetic: a required average above 100% is
+reported as impossible (with the highest final still reachable), and at or
+below 0% as already secured. With fewer than 3 scores it refuses to
+forecast a trend and says so, while still showing the exact arithmetic.
+
+Verified output on `examples/grade-scores-example.csv` (synthetic example
+data, labelled as such; replace it with your own scores):
+
+```bash
+PYTHONPATH=src python3 -m pakistan_student_ai_toolkit grade \
+  --csv examples/grade-scores-example.csv --target 75
+```
+
+```text
+Warning level: watch
+So far: 70.8% average over 60% of the course (42.4 points banked).
+Trend: -5.9 points per assessment (R² 1.00); next assessment forecast 58% (rough range 58-59%).
+Projected final if the trend continues: 65.8%
+To reach 75%: average 81.4% on the remaining 40% (reachable).
+Your weighted average so far is 70.8%. Your scores are falling by about 5.9 points per assessment; if that continues, the next assessment lands near 58%. To reach 75%, you need to average 81.4% on the remaining 40% of the course.
+```
+
+Or pass scores directly. Weights are each assessment's share of the final
+grade in percent; without `--weights` the scores are assumed to split the
+whole course equally, so pass real weights when work is still to come:
+
+```bash
+PYTHONPATH=src python3 -m pakistan_student_ai_toolkit grade \
+  --scores 82,76,71,64 --weights 10,10,15,25 --target 75
+```
+
+`--format json` is supported. Your own CSV needs the header
+`assessment,score,weight`, rows in chronological order.
+
+### Grade forecaster limitations
+
+- A straight-line trend is a simplification. Scores jump around for real
+  reasons (a harder midterm, illness, a topic you already knew), and the
+  uncertainty range is a rough residual-based band, not a guarantee.
+- The projected final assumes the remaining work, as one block, scores at
+  the next-assessment trend level. It does not model each remaining
+  assessment separately, dropped lowest scores, curves or extra credit.
+- Weights must be the real shares from your course outline. Wrong weights
+  give an exactly computed answer to the wrong question.
+- It is an early-warning planning aid, not a judgement and not a promise.
+  An "at-risk" result means talk to your teacher early, while options
+  still exist. No accuracy percentage is claimed; the tests check the
+  regression against known fixtures, the required-average math against
+  hand-checked cases, and that fewer than 3 scores returns an explicit
+  not-enough-data result.
+
+
 ## How the AI works
 
 The summarizer is TF-IDF, implemented from scratch in
@@ -184,9 +247,11 @@ The summarizer is TF-IDF, implemented from scratch in
 python3 -m unittest discover -s tests -v
 ```
 
-31 tests cover tokenization, deadline-risk training, rule fallback, explanations,, English and Roman Urdu stopwords, TF-IDF
-ranking, original-order output, empty and short input, Markdown handling and
-both CLIs in text and JSON modes.
+51 tests cover tokenization, deadline-risk training, rule fallback,
+explanations, grade trend regression, required-average math, the
+not-enough-data refusal, English and Roman Urdu stopwords, TF-IDF ranking,
+original-order output, empty and short input, Markdown handling and all
+three CLIs in text and JSON modes.
 
 ## Roadmap
 

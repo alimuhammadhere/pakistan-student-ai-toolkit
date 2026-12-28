@@ -56,3 +56,46 @@ class CliTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GradeCliTests(unittest.TestCase):
+    def test_grade_text_output(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            exit_code = main([
+                "grade", "--scores", "82,76,71,64",
+                "--weights", "10,10,15,25", "--target", "75",
+            ])
+        output = stdout.getvalue()
+        self.assertEqual(exit_code, 0)
+        self.assertIn("Warning level:", output)
+        self.assertIn("Trend:", output)
+        self.assertIn("To reach 75%:", output)
+
+    def test_grade_json_output(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            exit_code = main([
+                "grade", "--scores", "60,70,80",
+                "--weights", "10,10,10", "--format", "json",
+            ])
+        payload = json.loads(stdout.getvalue())
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(payload["status"], "ok")
+        self.assertGreater(payload["slope_per_assessment"], 0)
+
+    def test_grade_not_enough_data_is_explicit(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            exit_code = main([
+                "grade", "--scores", "55,50", "--weights", "20,20",
+            ])
+        self.assertEqual(exit_code, 0)
+        self.assertIn("not enough data", stdout.getvalue())
+
+    def test_grade_bad_input_is_friendly_error(self):
+        stderr = io.StringIO()
+        with redirect_stderr(stderr):
+            exit_code = main(["grade", "--scores", "82,76", "--weights", "10"])
+        self.assertEqual(exit_code, 2)
+        self.assertIn("Error:", stderr.getvalue())

@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from .deadline_risk import load_history_csv, predict_deadline_risk
+from .grade_forecast import forecast_grade, load_scores_csv, parse_scores
 from .summarizer import summarize
 
 
@@ -17,7 +18,8 @@ def build_parser() -> argparse.ArgumentParser:
         description=(
             "Offline AI tools for students: extractive TF-IDF summarization "
             "of study notes (.txt/.md file or stdin), or the deadline-risk "
-            "predictor via the 'deadline' subcommand."
+            "predictor via the 'deadline' subcommand, or the grade "
+            "early-warning forecaster via the 'grade' subcommand."
         ),
     )
     parser.add_argument(
@@ -96,10 +98,106 @@ def _deadline_main(argv: list[str]) -> int:
     return 0
 
 
+def build_grade_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="pakistan-student-ai grade",
+        description=(
+            "Forecast a course outcome from scores so far and work out "
+            "the average needed on remaining work to reach a target."
+        ),
+    )
+    parser.add_argument(
+        "--scores",
+        help="Scores in order, comma-separated, e.g. 82,76,71,64.",
+    )
+    parser.add_argument(
+        "--weights",
+        help=(
+            "Each score's weight as percent of the final grade, "
+            "comma-separated, e.g. 10,10,15,25. Without weights the "
+            "scores are assumed to split the whole course equally."
+        ),
+    )
+    parser.add_argument(
+        "--csv",
+        help="CSV file with header assessment,score,weight instead.",
+    )
+    parser.add_argument("--target", type=float, default=70.0,
+                        help="Target final grade in percent (default: 70).")
+    parser.add_argument("--format", choices=("text", "json"), default="text")
+    return parser
+
+
+def _grade_main(argv: list[str]) -> int:
+    args = build_grade_parser().parse_args(argv)
+    try:
+        if args.csv:
+            assessments = load_scores_csv(args.csv)
+        elif args.scores:
+            assessments = parse_scores(args.scores, args.weights)
+        else:
+            raise ValueError("give --scores (with --weights) or --csv")
+        result = forecast_grade(assessments, target=args.target)
+    except (OSError, ValueError) as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 2
+    if args.format == "json":
+        def rounded(value):
+            return None if value is None else round(value, 2)
+        print(json.dumps({
+            "status": result.status,
+            "assessments": result.assessments,
+            "completed_weight": rounded(result.completed_weight),
+            "remaining_weight": rounded(result.remaining_weight),
+            "current_average": rounded(result.current_average),
+            "earned_points": rounded(result.earned_points),
+            "target": result.target,
+            "required_average": rounded(result.required_average),
+            "target_state": result.target_state,
+            "max_possible_final": rounded(result.max_possible_final),
+            "slope_per_assessment": rounded(result.slope_per_assessment),
+            "r_squared": rounded(result.r_squared),
+            "next_score_forecast": rounded(result.next_score_forecast),
+            "forecast_low": rounded(result.forecast_low),
+            "forecast_high": rounded(result.forecast_high),
+            "projected_final": rounded(result.projected_final),
+            "warning": result.warning,
+            "explanation": result.explanation,
+        }, ensure_ascii=False, indent=2))
+        return 0
+    print(f"Warning level: {result.warning}")
+    if result.current_average is not None:
+        print(
+            f"So far: {result.current_average:.1f}% average over "
+            f"{result.completed_weight:g}% of the course "
+            f"({result.earned_points:.1f} points banked)."
+        )
+    if result.status == "ok":
+        print(
+            f"Trend: {result.slope_per_assessment:+.1f} points per "
+            f"assessment (R\u00b2 {result.r_squared:.2f}); next assessment "
+            f"forecast {result.next_score_forecast:.0f}% "
+            f"(rough range {result.forecast_low:.0f}-{result.forecast_high:.0f}%)."
+        )
+        print(f"Projected final if the trend continues: {result.projected_final:.1f}%")
+    else:
+        print("Trend: not enough data to forecast yet (need at least 3 scores).")
+    if result.required_average is not None:
+        print(
+            f"To reach {result.target:g}%: average "
+            f"{result.required_average:.1f}% on the remaining "
+            f"{result.remaining_weight:g}% ({result.target_state})."
+        )
+    print(result.explanation)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == "deadline":
         return _deadline_main(argv[1:])
+    if argv and argv[0] == "grade":
+        return _grade_main(argv[1:])
     args = build_parser().parse_args(argv)
     try:
         text = _read_input(args.file)
