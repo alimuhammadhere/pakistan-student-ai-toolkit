@@ -47,7 +47,7 @@ and no users, downloads or accuracy are claimed without measurement.
   returns an explicit not-enough-data result.
 - **Ship as:** Toolkit module.
 
-## Day 3: Student Debt and Study-Cost Planner
+## Day 3: Student Debt and Study-Cost Planner — SHIPPED 2026-12-29 (v0.4.0)
 - **Region:** USA primarily, adaptable globally
 - **Real problem:** Student debt and rising study costs are a flagship burden
   in the USA; students sign loans without seeing total repayment cost.

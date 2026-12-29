@@ -4,7 +4,7 @@ title: "Pakistan Student AI Toolkit"
 authors:
   - family-names: "Muhammad"
     given-names: "Ali"
-version: "0.3.0"
-date-released: "2026-12-28"
+version: "0.4.0"
+date-released: "2026-12-29"
 license: MIT
 repository-code: "https://github.com/alimuhammadhere/pakistan-student-ai-toolkit"

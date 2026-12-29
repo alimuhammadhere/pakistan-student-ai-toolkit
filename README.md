@@ -211,6 +211,57 @@ PYTHONPATH=src python3 -m pakistan_student_ai_toolkit grade \
   not-enough-data result.
 
 
+## Tool 4: student debt and study-cost planner (v0.4)
+
+Student debt is a flagship burden in the USA, and instalment plans for
+laptops, courses and tuition are common everywhere, yet students often
+sign without seeing the total repayment cost. This tool shows it plainly,
+locally, from numbers you enter: how long repayment takes, how much is
+interest, and what paying a little extra each month actually saves.
+
+The engine is exact amortization with cent-level rounding (Python
+`Decimal`), the way a lender statement rounds, plus a deterministic
+scenario search that ranks extra-payment strategies by total interest.
+If your payment does not cover the first month's interest, it says so
+explicitly instead of pretending the loan clears. It is an educational
+calculator, **not personalised financial advice**.
+
+Verified output:
+
+```bash
+PYTHONPATH=src python3 -m pakistan_student_ai_toolkit debt \
+  --principal 20000 --annual-rate 6.5 --monthly-payment 250 \
+  --compare-extra 0,50,100,200
+```
+
+```text
+Paying 250.00 a month clears 20000.00 at 6.5% a year in 106 payments (8 years 10 months). You repay 26285.73 in total, of which 6285.73 is interest.
+Strategies, ranked by total interest (lowest first):
+- +200.00 a month: 51 months, interest 2942.31 (saves 3343.42 and 55 months vs base)
+- +100.00 a month: 69 months, interest 3996.81 (saves 2288.92 and 37 months vs base)
+- +50.00 a month: 83 months, interest 4880.92 (saves 1404.81 and 23 months vs base)
+- base payment: 106 months, interest 6285.73 (saves 0.00 and 0 months vs base)
+Educational estimate only, not financial advice. It assumes a fixed rate compounded monthly, end-of-month payments, and no fees, taxes, grace periods or forgiveness programmes. Check your official loan terms before deciding.
+```
+
+Other modes: `--term-months 120` instead of a payment works out the
+required monthly payment; `--extra-monthly` and `--lump-sums 6:500,18:1000`
+model extra and one-off payments; `--format json` is supported. Amounts
+are in whatever currency you enter; the math is currency-neutral.
+
+### Debt planner limitations
+
+- Fixed rate, monthly compounding, end-of-month payments only. No fees,
+  taxes, grace periods, variable rates, income-driven repayment or
+  forgiveness programmes, all of which real loans (especially US federal
+  loans) may have. Check your official loan terms before deciding.
+- It compares strategies you specify; it does not know your income,
+  other debts or goals, and must not be treated as financial advice.
+- Tests check the amortization against hand-computed fixtures to the
+  cent, the payment-below-interest flag, and deterministic strategy
+  ranking. No lender data is bundled and nothing leaves your machine.
+
+
 ## How the AI works
 
 The summarizer is TF-IDF, implemented from scratch in
@@ -247,11 +298,12 @@ The summarizer is TF-IDF, implemented from scratch in
 python3 -m unittest discover -s tests -v
 ```
 
-51 tests cover tokenization, deadline-risk training, rule fallback,
+69 tests cover tokenization, deadline-risk training, rule fallback,
 explanations, grade trend regression, required-average math, the
-not-enough-data refusal, English and Roman Urdu stopwords, TF-IDF ranking,
-original-order output, empty and short input, Markdown handling and all
-three CLIs in text and JSON modes.
+not-enough-data refusal, cent-exact amortization, payment-below-interest
+flagging, strategy ranking, English and Roman Urdu stopwords, TF-IDF
+ranking, original-order output, empty and short input, Markdown handling
+and all four CLIs in text and JSON modes.
 
 ## Roadmap
 

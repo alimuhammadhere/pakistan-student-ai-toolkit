@@ -8,6 +8,13 @@ import sys
 from pathlib import Path
 
 from .deadline_risk import load_history_csv, predict_deadline_risk
+from .debt_planner import (
+    DISCLAIMER,
+    compare_strategies,
+    parse_lump_sums,
+    plan_repayment,
+    required_monthly_payment,
+)
 from .grade_forecast import forecast_grade, load_scores_csv, parse_scores
 from .summarizer import summarize
 
@@ -19,7 +26,8 @@ def build_parser() -> argparse.ArgumentParser:
             "Offline AI tools for students: extractive TF-IDF summarization "
             "of study notes (.txt/.md file or stdin), or the deadline-risk "
             "predictor via the 'deadline' subcommand, or the grade "
-            "early-warning forecaster via the 'grade' subcommand."
+            "early-warning forecaster via the 'grade' subcommand, or the "
+            "student debt planner via the 'debt' subcommand."
         ),
     )
     parser.add_argument(
@@ -192,12 +200,106 @@ def _grade_main(argv: list[str]) -> int:
     return 0
 
 
+def build_debt_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="pakistan-student-ai debt",
+        description=(
+            "See the true total cost of a student loan or study-cost "
+            "instalment plan, and compare repayment strategies. "
+            "Educational estimate, not financial advice."
+        ),
+    )
+    parser.add_argument("--principal", required=True,
+                        help="Amount borrowed, e.g. 20000.")
+    parser.add_argument("--annual-rate", required=True,
+                        help="Fixed annual interest rate in percent, e.g. 6.5.")
+    parser.add_argument("--monthly-payment",
+                        help="Regular monthly payment, e.g. 250.")
+    parser.add_argument("--term-months", type=int,
+                        help="Instead of a payment, the term in months; "
+                             "the required payment is worked out.")
+    parser.add_argument("--extra-monthly", default="0",
+                        help="Extra amount paid every month (default: 0).")
+    parser.add_argument("--lump-sums",
+                        help="One-off extra payments as month:amount pairs, "
+                             "e.g. 6:500,18:1000.")
+    parser.add_argument("--compare-extra",
+                        help="Comma-separated extra-monthly amounts to rank, "
+                             "e.g. 0,50,100,200.")
+    parser.add_argument("--format", choices=("text", "json"), default="text")
+    return parser
+
+
+def _debt_main(argv: list[str]) -> int:
+    args = build_debt_parser().parse_args(argv)
+    try:
+        if args.monthly_payment:
+            payment = args.monthly_payment
+        elif args.term_months:
+            payment = str(required_monthly_payment(
+                args.principal, args.annual_rate, args.term_months))
+        else:
+            raise ValueError("give --monthly-payment or --term-months")
+        plan = plan_repayment(
+            args.principal, args.annual_rate, payment,
+            extra_monthly=args.extra_monthly,
+            lump_sums=parse_lump_sums(args.lump_sums))
+        strategies = []
+        if args.compare_extra:
+            options = [o.strip() for o in args.compare_extra.split(",") if o.strip()]
+            strategies = compare_strategies(
+                args.principal, args.annual_rate, payment, options)
+    except ValueError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 2
+    if args.format == "json":
+        def money(value):
+            return None if value is None else str(value)
+        print(json.dumps({
+            "principal": str(plan.principal),
+            "annual_rate_percent": str(plan.annual_rate_percent),
+            "monthly_payment": str(plan.monthly_payment),
+            "extra_monthly": str(plan.extra_monthly),
+            "pays_off": plan.pays_off,
+            "months": plan.months,
+            "total_paid": money(plan.total_paid),
+            "total_interest": money(plan.total_interest),
+            "final_payment": money(plan.final_payment),
+            "explanation": plan.explanation,
+            "strategies": [{
+                "name": s.name,
+                "extra_monthly": str(s.extra_monthly),
+                "pays_off": s.pays_off,
+                "months": s.months,
+                "total_interest": money(s.total_interest),
+                "interest_saved": money(s.interest_saved),
+                "months_saved": s.months_saved,
+            } for s in strategies],
+            "disclaimer": DISCLAIMER,
+        }, ensure_ascii=False, indent=2))
+        return 0
+    print(plan.explanation)
+    if strategies:
+        print("Strategies, ranked by total interest (lowest first):")
+        for s in strategies:
+            if s.pays_off:
+                print(f"- {s.name}: {s.months} months, interest "
+                      f"{s.total_interest} (saves {s.interest_saved} and "
+                      f"{s.months_saved} months vs base)")
+            else:
+                print(f"- {s.name}: never pays off at this payment")
+    print(DISCLAIMER)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == "deadline":
         return _deadline_main(argv[1:])
     if argv and argv[0] == "grade":
         return _grade_main(argv[1:])
+    if argv and argv[0] == "debt":
+        return _debt_main(argv[1:])
     args = build_parser().parse_args(argv)
     try:
         text = _read_input(args.file)
