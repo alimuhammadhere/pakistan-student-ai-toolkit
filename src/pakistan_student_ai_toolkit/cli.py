@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+from .claim_check import check_claim, load_training_csv
 from .deadline_risk import load_history_csv, predict_deadline_risk
 from .debt_planner import (
     DISCLAIMER,
@@ -27,7 +28,8 @@ def build_parser() -> argparse.ArgumentParser:
             "of study notes (.txt/.md file or stdin), or the deadline-risk "
             "predictor via the 'deadline' subcommand, or the grade "
             "early-warning forecaster via the 'grade' subcommand, or the "
-            "student debt planner via the 'debt' subcommand."
+            "student debt planner via the 'debt' subcommand, or the "
+            "claim-check helper via the 'claim' subcommand."
         ),
     )
     parser.add_argument(
@@ -292,6 +294,68 @@ def _debt_main(argv: list[str]) -> int:
     return 0
 
 
+def build_claim_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="pakistan-student-ai claim",
+        description=(
+            "Pause-and-verify style check for a viral claim: flags "
+            "sensational, absolute, emotional or unsourced wording and "
+            "suggests what to verify. It does not decide whether a claim "
+            "is correct."
+        ),
+    )
+    parser.add_argument("--text", help="Claim text to check, in quotes.")
+    parser.add_argument("--file", help="File containing the claim text.")
+    parser.add_argument(
+        "--train-csv",
+        help="Optional CSV of your own labelled examples (text,label) "
+             "with labels higher_risk_style / lower_risk_style.")
+    parser.add_argument("--format", choices=("text", "json"), default="text")
+    return parser
+
+
+def _claim_main(argv: list[str]) -> int:
+    args = build_claim_parser().parse_args(argv)
+    try:
+        if args.text:
+            text = args.text
+        elif args.file:
+            text = Path(args.file).read_text(encoding="utf-8")
+        else:
+            text = sys.stdin.read()
+        training = load_training_csv(args.train_csv) if args.train_csv else None
+        result = check_claim(text, training=training)
+    except (OSError, ValueError) as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 2
+    if args.format == "json":
+        print(json.dumps({
+            "risk_score": round(result.risk_score, 4),
+            "band": result.band,
+            "signals": [{
+                "name": signal.name,
+                "evidence": signal.evidence,
+                "prompt": signal.prompt,
+            } for signal in result.signals],
+            "verification_prompts": list(result.prompts),
+            "training_examples": result.training_examples,
+            "disclaimer": result.disclaimer,
+        }, ensure_ascii=False, indent=2))
+        return 0
+    print(f"Style risk: {result.risk_score:.0%} ({result.band})")
+    if result.signals:
+        print("Signals found:")
+        for signal in result.signals:
+            print(f"- {signal.name}: {signal.evidence}")
+    else:
+        print("Signals found: none of the tracked style signals.")
+    print("Before sharing, verify:")
+    for prompt in result.prompts:
+        print(f"- {prompt}")
+    print(result.disclaimer)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == "deadline":
@@ -300,6 +364,8 @@ def main(argv: list[str] | None = None) -> int:
         return _grade_main(argv[1:])
     if argv and argv[0] == "debt":
         return _debt_main(argv[1:])
+    if argv and argv[0] == "claim":
+        return _claim_main(argv[1:])
     args = build_parser().parse_args(argv)
     try:
         text = _read_input(args.file)

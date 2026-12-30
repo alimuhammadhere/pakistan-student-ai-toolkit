@@ -64,7 +64,7 @@ and no users, downloads or accuracy are claimed without measurement.
 - **Ship as:** Toolkit module first; standalone only if a US student audience
   actually adopts it.
 
-## Day 4: Misinformation Claim-Check Helper
+## Day 4: Misinformation Claim-Check Helper — SHIPPED 2026-12-30 (v0.5.0)
 - **Region:** Global, including Pakistan and the USA
 - **Real problem:** Viral false claims spread faster than corrections, and
   students share posts without checking evidence.

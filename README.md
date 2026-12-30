@@ -262,6 +262,75 @@ are in whatever currency you enter; the math is currency-neutral.
   ranking. No lender data is bundled and nothing leaves your machine.
 
 
+## Tool 5: misinformation claim-check helper (v0.5)
+
+Viral claims spread faster than corrections, in Pakistan, the USA and
+everywhere else, and students share posts before checking the evidence.
+This tool is a pause button, not a judge: it **never decides whether a
+claim is correct**. It scores the *writing style* of a post for signals
+that commonly travel with unverified forwards (sensational wording,
+absolute claims, emotional loading, urgency pressure, anonymous
+authority, a missing source, unsourced numbers, shouting punctuation or
+capitals, no date), shows which signals fired with the exact evidence,
+and turns each into a concrete verification step.
+
+The scorer is Bernoulli Naive Bayes implemented from scratch (Laplace
+smoothing, log-space scoring) over those ten signals, trained on a small
+synthetic example set bundled in the code and labelled as such. You can
+retrain it on your own labelled examples with `--train-csv` (header
+`text,label`, labels `higher_risk_style` / `lower_risk_style`); the file
+never leaves your machine. The reported score is capped at 1-99% because
+a small training set cannot support certainty.
+
+Verified output:
+
+```bash
+PYTHONPATH=src python3 -m pakistan_student_ai_toolkit claim \
+  --text "SHOCKING secret they don't want you to know!! Share before they delete this, 100% guaranteed, forward to everyone!!!"
+```
+
+```text
+Style risk: 99% (high)
+Signals found:
+- sensational_wording: shocking, secret
+- absolute_claims: everyone, 100%, guaranteed
+- urgency_pressure: share before, forward to everyone, before they delete
+- anonymous_authority: they don't want you to know
+- missing_source: no link or named source in the text
+- numbers_without_source: 100%
+- excessive_punctuation: repeated ! or ? punctuation
+- no_date_given: no date or year in the text
+Before sharing, verify:
+- Sensational wording is doing persuasion work. Find the original report and read what it actually says, without the headline spin.
+- Absolute claims (always/never/everyone) rarely survive checking. Look for exceptions and for how the claim was measured.
+- Urgency to forward is a pressure tactic. Nothing needs sharing before it is checked; verify first, share later if it holds up.
+- Authority is claimed without a name. Ask: which person, study or institution, exactly, and where can it be read?
+- No source is named. Search the exact claim wording and see whether any identifiable outlet or institution reports it.
+- Numbers are quoted with no source. Find where the figure came from, what it counted, and over what period.
+- Heavy punctuation is a style marker of forwarded posts. Treat the post as unverified until a source is found.
+- No date is given. Old photos and posts recirculate as new; check when this first appeared.
+- Search the claim's exact wording in quotes, check the date and the original author, and look for the same report from an identifiable source before sharing.
+Style check only: this score does not decide whether the claim is correct. It flags wording patterns that often travel with unverified posts so you can pause and check the evidence before sharing.
+```
+
+A sourced, dated, neutrally worded statement scores 1% (low) with no
+signals found, and still gets the search-the-exact-wording prompt.
+`--file` and stdin input and `--format json` are supported.
+
+### Claim-check limitations
+
+- Style is not evidence. A calmly written post with a link can still be
+  wrong, and a sensational post can still turn out to be right. Only
+  checking the underlying evidence settles a claim; this tool only tells
+  you where to look first.
+- The bundled training examples are synthetic and hand-written for this
+  project. No detection accuracy is claimed; the tests check that a
+  sensational unsourced fixture scores higher than a sourced neutral
+  fixture, that every flag lists its triggering evidence, and that the
+  output contains no verdict wording.
+- Signal word lists are English with a few Roman Urdu phrases. Sarcasm,
+  images, video and claims in other languages are not assessed.
+
 ## How the AI works
 
 The summarizer is TF-IDF, implemented from scratch in
@@ -298,12 +367,13 @@ The summarizer is TF-IDF, implemented from scratch in
 python3 -m unittest discover -s tests -v
 ```
 
-69 tests cover tokenization, deadline-risk training, rule fallback,
+90 tests cover tokenization, deadline-risk training, rule fallback,
 explanations, grade trend regression, required-average math, the
 not-enough-data refusal, cent-exact amortization, payment-below-interest
-flagging, strategy ranking, English and Roman Urdu stopwords, TF-IDF
-ranking, original-order output, empty and short input, Markdown handling
-and all four CLIs in text and JSON modes.
+flagging, strategy ranking, claim-style signals, Naive Bayes scoring,
+the no-verdict wording guarantee, custom training CSVs, English and
+Roman Urdu stopwords, TF-IDF ranking, original-order output, empty and
+short input, Markdown handling and all five CLIs in text and JSON modes.
 
 ## Roadmap
 

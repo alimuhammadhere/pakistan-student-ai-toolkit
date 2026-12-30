@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0 — 2026-12-30
+- Misinformation Claim-Check Helper: Bernoulli Naive Bayes from scratch
+  (Laplace smoothing, log-space scoring) over ten writing-style signals
+  (sensational wording, absolute claims, emotional loading, urgency
+  pressure, anonymous authority, missing source, unsourced numbers,
+  excessive punctuation/caps, no date), trained on a small clearly
+  labelled synthetic example set, or on a labelled CSV the user supplies
+  locally. Every fired signal lists its evidence and a verification
+  prompt; the score is capped away from 0/1 certainty and the output
+  never gives a correctness verdict.
+- New `claim` CLI subcommand (text and JSON, `--text`/`--file`/stdin,
+  optional `--train-csv`) and 21 new tests (90 total, all passing).
+
 ## 0.4.0 — 2026-12-29
 - Student Debt and Study-Cost Planner: exact amortization engine using
   `Decimal` cent-level rounding, required-payment solver for a target

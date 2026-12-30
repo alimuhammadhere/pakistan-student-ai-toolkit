@@ -99,3 +99,42 @@ class GradeCliTests(unittest.TestCase):
             exit_code = main(["grade", "--scores", "82,76", "--weights", "10"])
         self.assertEqual(exit_code, 2)
         self.assertIn("Error:", stderr.getvalue())
+
+
+class ClaimCliTests(unittest.TestCase):
+    def test_claim_text_output(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            exit_code = main([
+                "claim", "--text",
+                "SHOCKING secret!! Share before they delete this, "
+                "100% guaranteed, forward to everyone!!!",
+            ])
+        output = stdout.getvalue()
+        self.assertEqual(exit_code, 0)
+        self.assertIn("Style risk:", output)
+        self.assertIn("(high)", output)
+        self.assertIn("sensational_wording", output)
+        self.assertIn("does not decide", output)
+
+    def test_claim_json_output(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            exit_code = main([
+                "claim", "--text",
+                "According to the June 2026 statement, source: "
+                "https://example.org",
+                "--format", "json",
+            ])
+        payload = json.loads(stdout.getvalue())
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(payload["band"], "low")
+        self.assertIn("verification_prompts", payload)
+        self.assertNotIn("verdict", payload)
+
+    def test_claim_empty_is_friendly_error(self):
+        stderr = io.StringIO()
+        with patch("sys.stdin", io.StringIO("  ")), redirect_stderr(stderr):
+            exit_code = main(["claim"])
+        self.assertEqual(exit_code, 2)
+        self.assertIn("Error:", stderr.getvalue())
