@@ -7,6 +7,7 @@ import json
 import sys
 from pathlib import Path
 
+from .air_quality import classify_air_quality, load_readings_csv
 from .claim_check import check_claim, load_training_csv
 from .deadline_risk import load_history_csv, predict_deadline_risk
 from .debt_planner import (
@@ -29,7 +30,8 @@ def build_parser() -> argparse.ArgumentParser:
             "predictor via the 'deadline' subcommand, or the grade "
             "early-warning forecaster via the 'grade' subcommand, or the "
             "student debt planner via the 'debt' subcommand, or the "
-            "claim-check helper via the 'claim' subcommand."
+            "claim-check helper via the 'claim' subcommand, or the air-quality "
+            "alert classifier via the 'air' subcommand."
         ),
     )
     parser.add_argument(
@@ -356,6 +358,66 @@ def _claim_main(argv: list[str]) -> int:
     return 0
 
 
+def build_air_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="pakistan-student-ai air",
+        description=(
+            "Classify a PM2.5/PM10 reading into a public AQI-style band "
+            "with plain guidance. General information, not medical advice."
+        ),
+    )
+    parser.add_argument("--pm25", type=float,
+                        help="PM2.5 24-hour average in ug/m3, e.g. 82.")
+    parser.add_argument("--pm10", type=float,
+                        help="PM10 24-hour average in ug/m3, e.g. 140.")
+    parser.add_argument("--humidity", type=float,
+                        help="Relative humidity in percent (context only).")
+    parser.add_argument("--wind-kmh", type=float,
+                        help="Wind speed in km/h (context only).")
+    parser.add_argument("--csv",
+                        help="CSV with header date,pm25,pm10,humidity,wind_kmh.")
+    parser.add_argument("--format", choices=("text", "json"), default="text")
+    return parser
+
+
+def _air_main(argv: list[str]) -> int:
+    args = build_air_parser().parse_args(argv)
+    try:
+        if args.csv:
+            readings = load_readings_csv(args.csv)
+        else:
+            readings = [{"date": None, "pm25": args.pm25, "pm10": args.pm10,
+                         "humidity": args.humidity, "wind_kmh": args.wind_kmh}]
+        results = [(r["date"], classify_air_quality(
+            pm25=r["pm25"], pm10=r["pm10"],
+            humidity=r["humidity"], wind_kmh=r["wind_kmh"])) for r in readings]
+    except (OSError, ValueError) as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 2
+    if args.format == "json":
+        print(json.dumps([{
+            "date": date,
+            "band": r.band,
+            "aqi_range": [r.aqi_low, r.aqi_high],
+            "dominant_pollutant": r.dominant_pollutant,
+            "pm25": r.pm25,
+            "pm10": r.pm10,
+            "guidance": r.guidance,
+            "caveats": list(r.caveats),
+            "disclaimer": r.disclaimer,
+        } for date, r in results], ensure_ascii=False, indent=2))
+        return 0
+    for date, r in results:
+        prefix = f"{date}: " if date else ""
+        print(f"{prefix}{r.band} (AQI {r.aqi_low}-{r.aqi_high}, "
+              f"dominant pollutant {r.dominant_pollutant})")
+        print(r.guidance)
+        for caveat in r.caveats:
+            print(f"Note: {caveat}")
+    print(results[0][1].disclaimer)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == "deadline":
@@ -366,6 +428,8 @@ def main(argv: list[str] | None = None) -> int:
         return _debt_main(argv[1:])
     if argv and argv[0] == "claim":
         return _claim_main(argv[1:])
+    if argv and argv[0] == "air":
+        return _air_main(argv[1:])
     args = build_parser().parse_args(argv)
     try:
         text = _read_input(args.file)

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.0 — 2026-12-31
+- Air Quality Alert Classifier: decision tree from scratch over the
+  published US EPA AQI breakpoints (PM2.5 as revised in 2024, PM10 as
+  published), worse sub-band wins, humidity/wind as context notes only,
+  missing pollutant fields degrade with a stated caveat, and no
+  diagnosis language anywhere in the output. General information only,
+  not medical advice and not an official alert.
+- New `air` CLI subcommand (text and JSON, single reading or `--csv`),
+  synthetic example CSV labelled as such, and 13 new tests (103 total,
+  all passing).
+
 ## 0.5.0 — 2026-12-30
 - Misinformation Claim-Check Helper: Bernoulli Naive Bayes from scratch
   (Laplace smoothing, log-space scoring) over ten writing-style signals

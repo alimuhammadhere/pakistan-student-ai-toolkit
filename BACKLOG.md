@@ -80,7 +80,7 @@ and no users, downloads or accuracy are claimed without measurement.
 - **Ship as:** Toolkit module first; standalone candidate because the audience
   is wider than students.
 
-## Day 5: Air Quality Alert Classifier
+## Day 5: Air Quality Alert Classifier — SHIPPED 2026-12-31 (v0.6.0)
 - **Region:** Pakistan (Lahore, Islamabad, Karachi) + global cities
 - **Real problem:** Smog and PM2.5 episodes hit students and outdoor workers
   who do not know whether today is a mask, indoor-study or normal day.

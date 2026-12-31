@@ -1,0 +1,4 @@
+date,pm25,pm10,humidity,wind_kmh
+example-day-1,28,70,55,12
+example-day-2,82,140,78,4
+example-day-3,160,,85,3

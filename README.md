@@ -331,6 +331,59 @@ signals found, and still gets the search-the-exact-wording prompt.
 - Signal word lists are English with a few Roman Urdu phrases. Sarcasm,
   images, video and claims in other languages are not assessed.
 
+## Tool 6: air quality alert classifier (v0.6)
+
+Smog and PM2.5 episodes hit Lahore, Islamabad, Karachi and many other
+cities, and students and outdoor workers often do not know whether today
+is a normal day, a mask day or an indoor-study day. This tool classifies a
+reading you enter locally, or a CSV you exported from a free public
+source, into the public US EPA AQI-style bands (PM2.5 breakpoints as
+revised in 2024, PM10 breakpoints as published), with plain guidance for
+each band. It is general information, **not medical advice and not an
+official alert**.
+
+The classifier is a decision tree implemented from scratch over the
+published concentration thresholds; when both pollutants are given, the
+worse sub-band wins, as in the official AQI. Humidity and wind never
+change the band (the published bands are defined on concentration
+alone); they only add context notes. A missing PM10 or PM2.5 field still
+classifies from the other pollutant, with a stated caveat.
+
+Verified output:
+
+```bash
+PYTHONPATH=src python3 -m pakistan_student_ai_toolkit air \
+  --pm25 82 --pm10 140 --humidity 78 --wind-kmh 4
+```
+
+```text
+Unhealthy (AQI 151-200, dominant pollutant PM2.5)
+Reduce long or heavy outdoor exertion. Wear a well-fitting mask outdoors, keep windows closed, and study indoors where you can.
+Note: Wind is very light, so pollution is likely to linger rather than disperse.
+General information only, not medical advice and not an official alert. Bands use US EPA AQI breakpoints for 24-hour average PM2.5 and PM10; your local authority may use different thresholds. Follow official local guidance, and seek medical help if you feel unwell.
+```
+
+Batch mode reads a CSV with header `date,pm25,pm10,humidity,wind_kmh`
+(empty cells are allowed and reported as caveats); see
+`examples/air-quality-example.csv`, which is synthetic example data,
+labelled as such. `--format json` is supported. Concentrations are
+24-hour averages in ug/m3, the basis the EPA breakpoints assume.
+
+### Air quality classifier limitations
+
+- It classifies the reading you give it; it does not fetch live data and
+  cannot tell you today's air in your city. A single short reading is not
+  a 24-hour average, and low-cost sensors can read high in humid air.
+- Only PM2.5 and PM10 are covered. Ozone, NO2, SO2 and CO also feed the
+  official AQI and are not assessed here.
+- US EPA bands are used because they are published and widely reused;
+  Pakistan's local authorities may apply different thresholds. Follow
+  official local guidance first.
+- Tests check boundary values land in the correct band, missing fields
+  degrade with a caveat, humidity/wind never change the band, and no
+  diagnosis language appears in any output.
+
+
 ## How the AI works
 
 The summarizer is TF-IDF, implemented from scratch in
@@ -367,13 +420,14 @@ The summarizer is TF-IDF, implemented from scratch in
 python3 -m unittest discover -s tests -v
 ```
 
-90 tests cover tokenization, deadline-risk training, rule fallback,
+103 tests cover tokenization, deadline-risk training, rule fallback,
 explanations, grade trend regression, required-average math, the
 not-enough-data refusal, cent-exact amortization, payment-below-interest
 flagging, strategy ranking, claim-style signals, Naive Bayes scoring,
-the no-verdict wording guarantee, custom training CSVs, English and
+the no-verdict wording guarantee, custom training CSVs, AQI boundary values, missing-sensor caveats,
+no-diagnosis wording, English and
 Roman Urdu stopwords, TF-IDF ranking, original-order output, empty and
-short input, Markdown handling and all five CLIs in text and JSON modes.
+short input, Markdown handling and all six CLIs in text and JSON modes.
 
 ## Roadmap
 
