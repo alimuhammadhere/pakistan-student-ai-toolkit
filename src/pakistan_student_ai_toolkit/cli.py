@@ -10,6 +10,7 @@ from pathlib import Path
 from .air_quality import classify_air_quality, load_readings_csv
 from .claim_check import check_claim, load_training_csv
 from .deadline_risk import load_history_csv, predict_deadline_risk
+from .energy_forecast import forecast_energy, load_energy_csv
 from .debt_planner import (
     DISCLAIMER,
     compare_strategies,
@@ -31,7 +32,8 @@ def build_parser() -> argparse.ArgumentParser:
             "early-warning forecaster via the 'grade' subcommand, or the "
             "student debt planner via the 'debt' subcommand, or the "
             "claim-check helper via the 'claim' subcommand, or the air-quality "
-            "alert classifier via the 'air' subcommand."
+            "alert classifier via the 'air' subcommand, or the load-shedding "
+            "and energy-cost forecaster via the 'energy' subcommand."
         ),
     )
     parser.add_argument(
@@ -418,6 +420,75 @@ def _air_main(argv: list[str]) -> int:
     return 0
 
 
+def build_energy_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="pakistan-student-ai energy",
+        description=(
+            "Forecast tomorrow's load-shedding pattern and energy cost "
+            "from a log you keep yourself. Not an official schedule."
+        ),
+    )
+    parser.add_argument("--csv", required=True,
+                        help="Log CSV with header date,hour,outage_minutes,kwh.")
+    parser.add_argument("--tariff", type=float,
+                        help="Flat price per kWh in your currency, e.g. 35.")
+    parser.add_argument("--format", choices=("text", "json"), default="text")
+    return parser
+
+
+def _energy_main(argv: list[str]) -> int:
+    args = build_energy_parser().parse_args(argv)
+    try:
+        result = forecast_energy(load_energy_csv(args.csv),
+                                 tariff_per_kwh=args.tariff)
+    except (OSError, ValueError) as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 2
+    if args.format == "json":
+        print(json.dumps({
+            "days_logged": result.days_logged,
+            "forecast_date": result.forecast_date,
+            "confidence": result.confidence,
+            "hours": [{
+                "hour": h.hour,
+                "outage_minutes": h.outage_minutes,
+                "low_minutes": h.low_minutes,
+                "high_minutes": h.high_minutes,
+                "observations": h.observations,
+            } for h in result.hours],
+            "total_outage_minutes": result.total_outage_minutes,
+            "total_low_minutes": result.total_low_minutes,
+            "total_high_minutes": result.total_high_minutes,
+            "riskiest_hours": list(result.riskiest_hours),
+            "forecast_kwh": result.forecast_kwh,
+            "kwh_low": result.kwh_low,
+            "kwh_high": result.kwh_high,
+            "tariff_per_kwh": result.tariff_per_kwh,
+            "forecast_cost": result.forecast_cost,
+            "cost_low": result.cost_low,
+            "cost_high": result.cost_high,
+            "explanation": result.explanation,
+            "disclaimer": result.disclaimer,
+        }, ensure_ascii=False, indent=2))
+        return 0
+    print(result.explanation)
+    print("Hourly outage forecast (minutes, rough range):")
+    for h in result.hours:
+        if h.outage_minutes > 0 or h.high_minutes > 0:
+            print(f"- {h.hour:02d}:00 about {h.outage_minutes:.0f} min "
+                  f"({h.low_minutes:.0f}-{h.high_minutes:.0f})")
+    if result.forecast_kwh is not None:
+        line = (f"Energy use forecast: about {result.forecast_kwh:.1f} kWh "
+                f"({result.kwh_low:.1f}-{result.kwh_high:.1f})")
+        if result.forecast_cost is not None:
+            line += (f", about {result.forecast_cost:.0f} at "
+                     f"{result.tariff_per_kwh:g} per kWh "
+                     f"({result.cost_low:.0f}-{result.cost_high:.0f})")
+        print(line + ".")
+    print(result.disclaimer)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == "deadline":
@@ -430,6 +501,8 @@ def main(argv: list[str] | None = None) -> int:
         return _claim_main(argv[1:])
     if argv and argv[0] == "air":
         return _air_main(argv[1:])
+    if argv and argv[0] == "energy":
+        return _energy_main(argv[1:])
     args = build_parser().parse_args(argv)
     try:
         text = _read_input(args.file)

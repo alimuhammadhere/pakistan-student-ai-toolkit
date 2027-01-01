@@ -384,6 +384,57 @@ labelled as such. `--format json` is supported. Concentrations are
   diagnosis language appears in any output.
 
 
+## Tool 7: load-shedding and energy-cost forecaster (v0.7)
+
+Load shedding disrupts study and work across Pakistan, and rising energy
+bills surprise households and hostels at month end. This tool learns the
+pattern from a log **you** keep (one CSV row per hour: outage minutes,
+and optionally kWh used) and forecasts tomorrow's riskiest hours plus
+expected energy use and cost at a flat tariff you enter, so you can plan
+charging and offline study. It does **not** know any utility's official
+schedule and never claims to; it only extrapolates your own log.
+
+The method is per-hour exponential smoothing implemented from scratch
+(recent days weigh more), with an uncertainty range from the spread in
+your log and a confidence label from how many days you logged: under a
+week is labelled low confidence, with deliberately widened ranges.
+
+Verified output on `examples/energy-log-example.csv` (synthetic example
+data, labelled as such; replace it with your own log):
+
+```bash
+PYTHONPATH=src python3 -m pakistan_student_ai_toolkit energy \
+  --csv examples/energy-log-example.csv --tariff 35
+```
+
+```text
+Based on 10 day(s) of your own log (medium confidence), expect about 125 minutes of outage on 2026-12-30 (rough range 112-138 minutes), concentrated around 14:00, 20:00, 08:00. Plan charging and offline study around the riskiest hours.
+Hourly outage forecast (minutes, rough range):
+- 08:00 about 20 min (15-24)
+- 14:00 about 54 min (50-58)
+- 20:00 about 51 min (47-56)
+Energy use forecast: about 6.9 kWh (6.4-7.4), about 242 at 35 per kWh (225-260).
+Forecast from your own log only, not an official utility schedule. Load shedding changes with demand, faults and policy, so treat this as a planning aid for study and charging, and check your distribution company for official timings. Energy cost uses the flat tariff you entered; real bills include slabs, taxes and fixed charges.
+```
+
+Your own CSV needs the header `date,hour,outage_minutes,kwh` (kwh
+optional, empty cells allowed). `--format json` is supported.
+
+### Energy forecaster limitations
+
+- It extrapolates your log; a schedule change, fault, heatwave or
+  holiday breaks the pattern and the tool cannot know. Check your
+  distribution company for official timings.
+- Cost uses one flat tariff you enter. Real bills have slabs, taxes,
+  fuel adjustments and fixed charges, so the cost is a planning
+  estimate, not a bill prediction.
+- A short or sloppy log gives a rough forecast, which is why confidence
+  and ranges are always shown. No accuracy percentage is claimed; the
+  tests check that a repeating pattern is recovered, ranges are ordered
+  and bounded, recent days weigh more, and a 3-day log is labelled low
+  confidence.
+
+
 ## How the AI works
 
 The summarizer is TF-IDF, implemented from scratch in
@@ -420,14 +471,14 @@ The summarizer is TF-IDF, implemented from scratch in
 python3 -m unittest discover -s tests -v
 ```
 
-103 tests cover tokenization, deadline-risk training, rule fallback,
+119 tests cover tokenization, deadline-risk training, rule fallback,
 explanations, grade trend regression, required-average math, the
 not-enough-data refusal, cent-exact amortization, payment-below-interest
 flagging, strategy ranking, claim-style signals, Naive Bayes scoring,
 the no-verdict wording guarantee, custom training CSVs, AQI boundary values, missing-sensor caveats,
-no-diagnosis wording, English and
+no-diagnosis wording, outage-pattern recovery, uncertainty ranges, low-confidence labelling, energy-cost math, English and
 Roman Urdu stopwords, TF-IDF ranking, original-order output, empty and
-short input, Markdown handling and all six CLIs in text and JSON modes.
+short input, Markdown handling and all seven CLIs in text and JSON modes.
 
 ## Roadmap
 

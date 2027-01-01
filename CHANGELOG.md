@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.0 — 2027-01-01
+- Load-Shedding and Energy-Cost Forecaster: per-hour exponential
+  smoothing from scratch over a log the user keeps themselves
+  (date,hour,outage_minutes[,kwh]), forecasting tomorrow's riskiest
+  outage hours with uncertainty ranges and a confidence label based on
+  days logged (under a week is low confidence with widened ranges),
+  plus daily energy-use and flat-tariff cost forecasts. Explicitly not
+  an official utility schedule; the disclaimer ships in every output.
+- New `energy` CLI subcommand (text and JSON), synthetic example log
+  CSV labelled as such, and 16 new tests (119 total, all passing).
+
 ## 0.6.0 — 2026-12-31
 - Air Quality Alert Classifier: decision tree from scratch over the
   published US EPA AQI breakpoints (PM2.5 as revised in 2024, PM10 as

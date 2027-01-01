@@ -96,7 +96,7 @@ and no users, downloads or accuracy are claimed without measurement.
   in output.
 - **Ship as:** Toolkit module.
 
-## Day 6: Load-Shedding and Energy-Cost Forecaster
+## Day 6: Load-Shedding and Energy-Cost Forecaster — SHIPPED 2027-01-01 (v0.7.0)
 - **Region:** Pakistan primarily, global energy-cost relevance
 - **Real problem:** Load shedding disrupts study and work, and rising energy
   bills surprise households and hostels at month end.

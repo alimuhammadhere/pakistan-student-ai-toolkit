@@ -138,3 +138,37 @@ class ClaimCliTests(unittest.TestCase):
             exit_code = main(["claim"])
         self.assertEqual(exit_code, 2)
         self.assertIn("Error:", stderr.getvalue())
+
+
+class EnergyCliTests(unittest.TestCase):
+    def _csv(self):
+        import tempfile
+        rows = ["date,hour,outage_minutes,kwh"]
+        for d in range(1, 11):
+            for h in range(24):
+                rows.append(f"2026-12-{d:02d},{h},{55 if h == 14 else 0},0.3")
+        handle = tempfile.NamedTemporaryFile(
+            "w", suffix=".csv", delete=False)
+        handle.write("\n".join(rows))
+        handle.close()
+        return handle.name
+
+    def test_energy_text_output(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            exit_code = main(["energy", "--csv", self._csv(),
+                              "--tariff", "35"])
+        output = stdout.getvalue()
+        self.assertEqual(exit_code, 0)
+        self.assertIn("14:00", output)
+        self.assertIn("not an official utility schedule", output)
+
+    def test_energy_json_output(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            exit_code = main(["energy", "--csv", self._csv(),
+                              "--format", "json"])
+        payload = json.loads(stdout.getvalue())
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(payload["confidence"], "medium")
+        self.assertEqual(payload["riskiest_hours"][0], 14)
