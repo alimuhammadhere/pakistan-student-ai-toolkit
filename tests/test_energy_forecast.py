@@ -25,6 +25,31 @@ def make_rows(days, outage_by_hour, kwh_per_day=None):
 
 
 class EnergyForecastTests(unittest.TestCase):
+    def test_day_type_pattern_starts_at_fourteen_days(self):
+        # Starting Tuesday, Dec 1, the next day is Tuesday at 14 days
+        # and Saturday at 18 days.
+        for days, expected in [(14, 5), (18, 50)]:
+            rows = make_rows(days, {})
+            for row in rows:
+                if row["hour"] == 8:
+                    row["outage_minutes"] = 50 if row["date"].weekday() >= 5 else 5
+            result = forecast_energy(rows)
+            self.assertEqual(result.hours[8].outage_minutes, expected)
+            self.assertEqual(result.hours[8].observations, 10 if days == 14 else 4)
+
+    def test_missing_weekend_hour_uses_available_history(self):
+        rows = [r for r in make_rows(18, {8: 20})
+                if r["hour"] != 8 or r["date"].weekday() < 5]
+        result = forecast_energy(rows)
+        self.assertEqual(result.hours[8].outage_minutes, 20)
+        self.assertIn("without matching observations", result.explanation)
+
+    def test_short_log_explains_pooled_observations(self):
+        result = forecast_energy(make_rows(13, {8: 20}))
+        self.assertIn("fewer than 14 days", result.explanation)
+        self.assertEqual(result.hours[8].observations, 13)
+        self.assertEqual(result.confidence, "medium")
+
     def test_repeating_pattern_recovered(self):
         result = forecast_energy(make_rows(10, {14: 60, 20: 30}))
         by_hour = {h.hour: h for h in result.hours}

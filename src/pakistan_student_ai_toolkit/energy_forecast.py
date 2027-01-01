@@ -133,11 +133,20 @@ def forecast_energy(rows: list[dict],
             daily_kwh[r["date"]] = daily_kwh.get(r["date"], 0.0) + r["kwh"]
             kwh_days.add(r["date"])
 
+    tomorrow = days[-1] + timedelta(days=1)
+    weekend = tomorrow.weekday() >= 5
+    used_fallback = False
     hours: list[HourForecast] = []
     for hour in range(24):
         entries = sorted(by_hour.get(hour, []))
         if not entries:
             continue
+        if days_logged >= 14:
+            matching = [(d, v) for d, v in entries if (d.weekday() >= 5) == weekend]
+            if matching:
+                entries = matching
+            else:
+                used_fallback = True
         values = [v for _, v in entries]
         point = _smooth(values)
         spread = _std(values)
@@ -179,7 +188,14 @@ def forecast_energy(rows: list[dict],
             forecast_cost = round(forecast_cost, 2)
             cost_low, cost_high = round(cost_low, 2), round(cost_high, 2)
 
-    forecast_date = (days[-1] + timedelta(days=1)).isoformat()
+    forecast_date = tomorrow.isoformat()
+    if days_logged < 14:
+        pattern = "With fewer than 14 days logged, all days share one outage pattern. "
+    else:
+        day_type = "weekend" if weekend else "weekday"
+        pattern = f"Hourly estimates use {day_type} observations. "
+        if used_fallback:
+            pattern += "Hours without matching observations use all logged days. "
     risk_text = (", ".join(f"{h:02d}:00" for h in riskiest)
                  if riskiest else "none in your log")
     explanation = (
@@ -189,6 +205,7 @@ def forecast_energy(rows: list[dict],
         f"{total_high:.0f} minutes), concentrated around {risk_text}. "
         + ("Keep logging: under a week of data, this is a rough pattern, "
            "not a schedule. " if confidence == "low" else "")
+        + pattern
         + "Plan charging and offline study around the riskiest hours."
     )
 

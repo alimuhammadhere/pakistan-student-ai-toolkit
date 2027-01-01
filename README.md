@@ -408,7 +408,7 @@ PYTHONPATH=src python3 -m pakistan_student_ai_toolkit energy \
 ```
 
 ```text
-Based on 10 day(s) of your own log (medium confidence), expect about 125 minutes of outage on 2026-12-30 (rough range 112-138 minutes), concentrated around 14:00, 20:00, 08:00. Plan charging and offline study around the riskiest hours.
+Based on 10 day(s) of your own log (medium confidence), expect about 125 minutes of outage on 2026-12-30 (rough range 112-138 minutes), concentrated around 14:00, 20:00, 08:00. With fewer than 14 days logged, all days share one outage pattern. Plan charging and offline study around the riskiest hours.
 Hourly outage forecast (minutes, rough range):
 - 08:00 about 20 min (15-24)
 - 14:00 about 54 min (50-58)
