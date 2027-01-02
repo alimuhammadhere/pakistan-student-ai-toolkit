@@ -533,7 +533,7 @@ The summarizer is TF-IDF, implemented from scratch in
 python3 -m unittest discover -s tests -v
 ```
 
-138 tests cover tokenization, deadline-risk training, rule fallback,
+141 tests cover tokenization, deadline-risk training, rule fallback,
 explanations, grade trend regression, required-average math, the
 not-enough-data refusal, cent-exact amortization, payment-below-interest
 flagging, strategy ranking, claim-style signals, Naive Bayes scoring,

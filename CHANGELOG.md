@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.1 — 2027-01-02
+- Energy forecaster now learns separate weekday and weekend outage
+  patterns once at least 14 days are logged, falling back to all days
+  for hours without matching observations, and says which it did.
+  Contributed by Ankitkumar1141 in pull request #7 (fixes issue #6),
+  reviewed and merged; 3 new tests (141 total, all passing).
+
 ## 0.8.0 — 2027-01-02
 - Disaster Preparedness Prioritizer: transparent risk-scoring model
   from scratch (hazard relevance table plus household modifiers for

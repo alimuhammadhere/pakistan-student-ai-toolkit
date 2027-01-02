@@ -31,4 +31,4 @@ __all__ = [
     "prioritize_preparedness",
     "summarize",
 ]
-__version__ = "0.8.0"
+__version__ = "0.8.1"
