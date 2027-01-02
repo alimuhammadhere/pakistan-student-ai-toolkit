@@ -109,7 +109,7 @@ and no users, downloads or accuracy are claimed without measurement.
   includes an uncertainty range; a 3-day log returns low-confidence labelling.
 - **Ship as:** Toolkit module.
 
-## Day 7: Disaster Preparedness Prioritizer
+## Day 7: Disaster Preparedness Prioritizer — SHIPPED 2027-01-02 (v0.8.0)
 - **Region:** Global: Pakistan floods and heat, USA hurricanes and wildfire smoke
 - **Real problem:** Families prepare generically, then miss the specific risks
   of their area and household (elderly members, medicines, documents, water).

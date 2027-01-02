@@ -435,6 +435,68 @@ optional, empty cells allowed). `--format json` is supported.
   confidence.
 
 
+## Tool 8: disaster preparedness prioritizer (v0.8)
+
+Families prepare generically, then miss the specific risks of their area
+and household: Pakistan floods and heat, USA hurricanes and wildfire
+smoke, earthquakes and cold snaps anywhere. This tool turns a hazard
+you choose, your household (elderly members, children, medical needs,
+limited mobility, ground floor, power-dependent medical devices, pets)
+and the supplies you already have into a prioritized checklist where
+every item carries the reason it ranked there. It works fully offline,
+which matters during outages. It is **not** a live alert system, it
+does not predict any disaster, and it says so in every output; follow
+your local authorities first.
+
+The method is a transparent risk-scoring model implemented from
+scratch: a hazard-relevance table (0-10 per item per hazard, written
+down in `disaster_preparedness.py`) plus household modifiers. A boost
+can raise a relevant item but never invent relevance for a hazard an
+item does not address, and household-specific items (baby supplies,
+pet supplies, a mobility plan) only appear when they apply. Supplies
+you already have move to a covered list, and the preparedness
+percentage is the share of total relevance weight already covered.
+Water and food quantities state their planning assumptions (about
+4 litres per person per day, 5 in heat) so you can adjust them.
+
+Verified output:
+
+```bash
+PYTHONPATH=src python3 -m pakistan_student_ai_toolkit disaster \
+  --hazard flood --people 4 --elderly 1 --children 1 --ground-floor \
+  --supplies torch,power-bank
+```
+
+```text
+For flood preparation for 4 people over 3 day(s), you already cover about 9% of the weighted checklist. Highest priorities still missing: clean drinking water, documents in a waterproof pouch (id, copies, cash), evacuation route and meeting point agreed.
+Priorities still missing (highest first):
+- [14.5] Clean drinking water: tap water can become unsafe or unavailable, and people need water every day; boosted because 1 elderly member(s) in the household, 1 child(ren) in the household. (about 48 litres for 4 people over 3 day(s), at 4 litres per person per day (planning assumption; check local guidance))
+- [13] Documents in a waterproof pouch (ID, copies, cash): replacing lost ID and records is slow, and aid or shelter registration usually asks for them; boosted because ground-floor home, first to take in water.
+- [12] Evacuation route and meeting point agreed: deciding the route and meeting point in advance avoids splitting up or waiting too long to leave; boosted because ground-floor home, first to take in water.
+...
+Already covered: Charged power bank and charging cables, Torch or lantern with spare batteries.
+Preparedness planning aid only, not a live alert system and not official guidance. It does not predict any disaster. Follow your local authorities and emergency services first; in an emergency, call your local emergency number.
+```
+
+Hazards: `flood`, `heat`, `earthquake`, `wildfire-smoke`, `hurricane`,
+`cold-snap`. `--format json` is supported, and an unknown `--supplies`
+id prints the full list of known ids.
+
+### Disaster prioritizer limitations
+
+- The relevance weights are planning heuristics written down in the
+  code, not measured probabilities and not official guidance. Local
+  authorities know your area; this tool only helps you order a
+  checklist for your household.
+- Quantities use stated assumptions (water per person per day, three
+  simple meals a day). Adjust them for your climate, health needs and
+  local guidance; the tool gives no medical advice.
+- Tests check that flood prioritizes documents and clean water, heat
+  prioritizes shade, water and checking on elderly members, every
+  item carries a reason, covered supplies raise the percentage, and
+  no prediction or diagnosis wording appears.
+
+
 ## How the AI works
 
 The summarizer is TF-IDF, implemented from scratch in
@@ -471,14 +533,14 @@ The summarizer is TF-IDF, implemented from scratch in
 python3 -m unittest discover -s tests -v
 ```
 
-119 tests cover tokenization, deadline-risk training, rule fallback,
+138 tests cover tokenization, deadline-risk training, rule fallback,
 explanations, grade trend regression, required-average math, the
 not-enough-data refusal, cent-exact amortization, payment-below-interest
 flagging, strategy ranking, claim-style signals, Naive Bayes scoring,
 the no-verdict wording guarantee, custom training CSVs, AQI boundary values, missing-sensor caveats,
-no-diagnosis wording, outage-pattern recovery, uncertainty ranges, low-confidence labelling, energy-cost math, English and
+no-diagnosis wording, outage-pattern recovery, uncertainty ranges, low-confidence labelling, energy-cost math, disaster checklist priorities and reasons, preparedness percentages, English and
 Roman Urdu stopwords, TF-IDF ranking, original-order output, empty and
-short input, Markdown handling and all seven CLIs in text and JSON modes.
+short input, Markdown handling and all eight CLIs in text and JSON modes.
 
 ## Roadmap
 

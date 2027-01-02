@@ -18,6 +18,7 @@ from .debt_planner import (
     plan_repayment,
     required_monthly_payment,
 )
+from .disaster_preparedness import HAZARDS, prioritize_preparedness
 from .grade_forecast import forecast_grade, load_scores_csv, parse_scores
 from .summarizer import summarize
 
@@ -32,8 +33,10 @@ def build_parser() -> argparse.ArgumentParser:
             "early-warning forecaster via the 'grade' subcommand, or the "
             "student debt planner via the 'debt' subcommand, or the "
             "claim-check helper via the 'claim' subcommand, or the air-quality "
-            "alert classifier via the 'air' subcommand, or the load-shedding "
-            "and energy-cost forecaster via the 'energy' subcommand."
+            "alert classifier via the 'air' subcommand, the load-shedding "
+            "and energy-cost forecaster via the 'energy' subcommand, or "
+            "the disaster preparedness prioritizer via the 'disaster' "
+            "subcommand."
         ),
     )
     parser.add_argument(
@@ -489,6 +492,83 @@ def _energy_main(argv: list[str]) -> int:
     return 0
 
 
+def build_disaster_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="pakistan-student-ai disaster",
+        description=(
+            "Prioritized disaster-preparedness checklist for your "
+            "household. Planning aid only, not a live alert system."
+        ),
+    )
+    parser.add_argument("--hazard", required=True, choices=HAZARDS,
+                        help="Hazard to prepare for.")
+    parser.add_argument("--people", type=int, default=1,
+                        help="Household size (default: 1).")
+    parser.add_argument("--days", type=int, default=3,
+                        help="Days to prepare for (default: 3).")
+    parser.add_argument("--elderly", type=int, default=0)
+    parser.add_argument("--children", type=int, default=0)
+    parser.add_argument("--medical-needs", action="store_true",
+                        help="Someone takes regular medication.")
+    parser.add_argument("--mobility-limited", action="store_true")
+    parser.add_argument("--ground-floor", action="store_true")
+    parser.add_argument("--power-dependent", action="store_true",
+                        help="A medical device depends on electricity.")
+    parser.add_argument("--pets", action="store_true")
+    parser.add_argument(
+        "--supplies",
+        help="Comma-separated ids you already have, e.g. water,torch. "
+             "Run with an unknown id to see the full list.")
+    parser.add_argument("--format", choices=("text", "json"), default="text")
+    return parser
+
+
+def _disaster_main(argv: list[str]) -> int:
+    args = build_disaster_parser().parse_args(argv)
+    supplies = tuple(s for s in (args.supplies or "").split(",") if s.strip())
+    try:
+        result = prioritize_preparedness(
+            args.hazard, people=args.people, days=args.days,
+            elderly=args.elderly, children=args.children,
+            medical_needs=args.medical_needs,
+            mobility_limited=args.mobility_limited,
+            ground_floor=args.ground_floor,
+            power_dependent=args.power_dependent, pets=args.pets,
+            supplies_on_hand=supplies)
+    except ValueError as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 2
+    if args.format == "json":
+        def item_json(item):
+            return {"id": item.item_id, "title": item.title,
+                    "score": item.score, "reason": item.reason,
+                    "quantity": item.quantity}
+        print(json.dumps({
+            "hazard": result.hazard,
+            "people": result.people,
+            "days": result.days,
+            "preparedness_percent": result.preparedness_percent,
+            "priority_items": [item_json(i) for i in result.priority_items],
+            "covered_items": [item_json(i) for i in result.covered_items],
+            "explanation": result.explanation,
+            "disclaimer": result.disclaimer,
+        }, ensure_ascii=False, indent=2))
+        return 0
+    print(result.explanation)
+    if result.priority_items:
+        print("Priorities still missing (highest first):")
+        for item in result.priority_items:
+            line = f"- [{item.score:g}] {item.title}: {item.reason}."
+            if item.quantity:
+                line += f" ({item.quantity})"
+            print(line)
+    if result.covered_items:
+        print("Already covered: "
+              + ", ".join(i.title for i in result.covered_items) + ".")
+    print(result.disclaimer)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == "deadline":
@@ -503,6 +583,8 @@ def main(argv: list[str] | None = None) -> int:
         return _air_main(argv[1:])
     if argv and argv[0] == "energy":
         return _energy_main(argv[1:])
+    if argv and argv[0] == "disaster":
+        return _disaster_main(argv[1:])
     args = build_parser().parse_args(argv)
     try:
         text = _read_input(args.file)

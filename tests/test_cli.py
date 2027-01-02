@@ -172,3 +172,37 @@ class EnergyCliTests(unittest.TestCase):
         self.assertEqual(exit_code, 0)
         self.assertEqual(payload["confidence"], "medium")
         self.assertEqual(payload["riskiest_hours"][0], 14)
+
+
+class DisasterCliTests(unittest.TestCase):
+    def test_disaster_text_output(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            exit_code = main(["disaster", "--hazard", "flood",
+                              "--people", "4", "--elderly", "1",
+                              "--ground-floor", "--supplies", "torch"])
+        output = stdout.getvalue()
+        self.assertEqual(exit_code, 0)
+        self.assertIn("Clean drinking water", output)
+        self.assertIn("Already covered", output)
+        self.assertIn("not a live alert", output)
+
+    def test_disaster_json_output(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            exit_code = main(["disaster", "--hazard", "heat",
+                              "--people", "3", "--elderly", "1",
+                              "--format", "json"])
+        payload = json.loads(stdout.getvalue())
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(payload["hazard"], "heat")
+        self.assertTrue(all(i["reason"]
+                            for i in payload["priority_items"]))
+
+    def test_disaster_unknown_supply_is_friendly_error(self):
+        stderr = io.StringIO()
+        with redirect_stderr(stderr):
+            exit_code = main(["disaster", "--hazard", "flood",
+                              "--supplies", "jetpack"])
+        self.assertEqual(exit_code, 2)
+        self.assertIn("unknown supply", stderr.getvalue())

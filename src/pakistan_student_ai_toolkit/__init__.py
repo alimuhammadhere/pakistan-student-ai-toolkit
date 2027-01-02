@@ -3,6 +3,7 @@
 from .air_quality import AirQualityResult, classify_air_quality
 from .debt_planner import RepaymentPlan, compare_strategies, plan_repayment
 from .claim_check import ClaimCheckResult, check_claim
+from .disaster_preparedness import PreparednessResult, prioritize_preparedness
 from .deadline_risk import DeadlineExample, RiskResult, predict_deadline_risk
 from .energy_forecast import EnergyForecast, forecast_energy
 from .grade_forecast import Assessment, GradeForecast, forecast_grade
@@ -15,6 +16,7 @@ __all__ = [
     "DeadlineExample",
     "EnergyForecast",
     "GradeForecast",
+    "PreparednessResult",
     "RepaymentPlan",
     "RiskResult",
     "SummaryResult",
@@ -26,6 +28,7 @@ __all__ = [
     "predict_deadline_risk",
     "compare_strategies",
     "plan_repayment",
+    "prioritize_preparedness",
     "summarize",
 ]
-__version__ = "0.7.0"
+__version__ = "0.8.0"

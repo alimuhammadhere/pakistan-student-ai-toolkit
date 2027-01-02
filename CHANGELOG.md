@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.0 — 2027-01-02
+- Disaster Preparedness Prioritizer: transparent risk-scoring model
+  from scratch (hazard relevance table plus household modifiers for
+  elderly members, children, medical needs, limited mobility,
+  ground-floor homes, power-dependent medical devices and pets) over
+  six hazards (flood, heat, earthquake, wildfire smoke, hurricane,
+  cold snap). Every checklist item carries its reason, supplies on
+  hand move to a covered list with a weighted preparedness percentage,
+  and water/food quantities state their planning assumptions. It is a
+  planning aid only, explicitly not a live alert system and not a
+  prediction; the disclaimer ships in every output.
+- New `disaster` CLI subcommand (text and JSON) and 19 new tests
+  (138 total, all passing).
+
 ## 0.7.0 — 2027-01-01
 - Load-Shedding and Energy-Cost Forecaster: per-hour exponential
   smoothing from scratch over a log the user keeps themselves
